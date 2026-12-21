@@ -460,3 +460,53 @@ footer {
     flex-wrap: wrap;
   }
 }
+
+/* Improve readability of the brief editor */
+.editable-result {
+  background: #ffffff;
+  color: #202033;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 15px;
+  line-height: 1.7;
+  width: 100%;
+  min-height: 180px;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.editable-result::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+.editable-result:focus {
+  border-color: #6d5dfc;
+  box-shadow: 0 0 0 3px rgba(109, 93, 252, 0.15);
+}
+
+.edit-hint {
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* Force readable text in all textareas */
+textarea,
+.editable-result {
+  background-color: #ffffff !important;
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+  border: 1px solid #cbd5e1;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* Make placeholder text readable too */
+textarea::placeholder,
+.editable-result::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1;
+}

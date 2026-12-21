@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import "./App.css";
 
@@ -5,93 +6,45 @@ function App() {
   const [request, setRequest] = useState("");
   const [result, setResult] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
-  
-function analyseRequest() {
+
+
+
+async function analyseRequest() {
   if (!request.trim()) {
     alert("Please enter a project request first.");
     return;
   }
 
-  const text = request.toLowerCase();
+  try {
+    setIsEditing(false);
 
-  const confirmed = [];
-  const unclear = [];
-  const missing = [];
+    const response = await fetch("http://localhost:5000/api/analyse", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ request }),
+    });
 
-  // Confirmed requirements with original evidence
-  if (text.includes("e-commerce") || text.includes("ecommerce")) {
-    confirmed.push(
-      'E-commerce website required — Evidence: "' +
-      request.match(/e-commerce|ecommerce/i)[0] + '"'
-    );
-  } else if (text.includes("website")) {
-    confirmed.push(
-      'Website required — Evidence: "' +
-      request.match(/website/i)[0] + '"'
-    );
-  }
+    const data = await response.json();
 
-  if (text.includes("mobile")) {
-    confirmed.push('Mobile support requested — Evidence: "mobile"');
-  }
-
-  // Detect vague wording
-  const vagueWords = [
-    "modern", "simple", "quickly", "asap",
-    "professional", "easy", "essential", "soon"
-  ];
-
-  vagueWords.forEach((word) => {
-    if (text.includes(word)) {
-      unclear.push(
-        `"${word}" is vague and needs clarification.`
-      );
+    if (!response.ok) {
+      throw new Error(data.error || "Analysis failed.");
     }
-  });
 
-  if (text.includes("asap") || text.includes("quickly") || text.includes("soon")) {
-    missing.push("What is the exact delivery date?");
+    setResult(data);
+  } catch (error) {
+    console.error("BriefReady error:", error);
+    alert(error.message || "Could not connect to the AI server. Please try again.");
   }
-
-  if (text.includes("essential")) {
-    missing.push("Which specific features are essential?");
-  }
-
-  if (!text.includes("budget")) {
-    missing.push("What is the project budget?");
-  }
-
-  if (!text.includes("page")) {
-    missing.push("How many pages or screens are required?");
-  }
-
-  if (!text.includes("content")) {
-    missing.push("Who will provide the content and images?");
-  }
-
-  if (
-    (text.includes("e-commerce") || text.includes("ecommerce")) &&
-    !text.includes("payment")
-  ) {
-    missing.push("Which payment methods should the website support?");
-  }
-
-  if (confirmed.length === 0) {
-    unclear.push("The exact type of project needs clarification.");
-  }
-
-  setResult({
-    original: request,
-    confirmed,
-    unclear,
-    missing,
-    checklist: confirmed.map((item) => item.split(" — Evidence:")[0]),
-    questions: missing
-  });
 }
 
 
+
+  // Copy the generated brief
   function copyBrief() {
+    if (!result) return;
+
     const content = `
 BRIEFREADY - PROJECT BRIEF
 
@@ -99,24 +52,32 @@ ORIGINAL REQUEST:
 ${result.original}
 
 CONFIRMED REQUIREMENTS:
-${result.confirmed.join("\n")}
+${result.confirmed.join("\n") || "None identified"}
 
 UNCLEAR REQUIREMENTS:
-${result.unclear.join("\n")}
+${result.unclear.join("\n") || "None identified"}
 
 MISSING DECISIONS:
-${result.missing.join("\n")}
+${result.missing.join("\n") || "None identified"}
 
 DELIVERABLES CHECKLIST:
-${result.checklist.map((item) => "[ ] " + item).join("\n")}
+${result.checklist.map((item) => "[ ] " + item).join("\n") || "No suggested deliverables generated"}
 
 CLIENT QUESTIONS:
-${result.questions.join("\n")}
-    `;
+${result.questions.join("\n") || "No additional questions"}
+`;
 
     navigator.clipboard.writeText(content)
       .then(() => alert("Brief copied successfully!"))
       .catch(() => alert("Copy failed. Please copy the text manually."));
+  }
+
+  // Update one editable section
+  function updateSection(section, value) {
+    setResult((previous) => ({
+      ...previous,
+      [section]: value.split("\n").filter((item) => item.trim())
+    }));
   }
 
   return (
@@ -129,10 +90,12 @@ ${result.questions.join("\n")}
       <main className="container">
         <section className="hero">
           <span className="eyebrow">SMART PROJECT REQUIREMENTS ANALYSIS</span>
+
           <h1>
-  <span className="first-line">Turn vague requests into</span>{" "}
-  <span>clear project briefs.</span>
-</h1>
+            <span className="first-line">Turn vague requests into</span>{" "}
+            <span>clear project briefs.</span>
+          </h1>
+
           <p>
             Understand what your client actually wants.
             Identify missing details before your project begins.
@@ -140,7 +103,10 @@ ${result.questions.join("\n")}
         </section>
 
         <section className="input-card">
-          <label htmlFor="request">Paste your client's project request</label>
+          <label htmlFor="request">
+            Paste your client's project request
+          </label>
+
           <textarea
             id="request"
             placeholder="Example: I need a modern e-commerce website with all essential features. Please complete it ASAP..."
@@ -150,7 +116,9 @@ ${result.questions.join("\n")}
 
           <div className="input-footer">
             <span>{request.length} characters</span>
-            <button onClick={analyseRequest}>Analyse Request →</button>
+            <button onClick={analyseRequest}>
+              Analyse Request →
+            </button>
           </div>
         </section>
 
@@ -161,90 +129,106 @@ ${result.questions.join("\n")}
                 <span className="eyebrow">ANALYSIS COMPLETE</span>
                 <h2>Your project review</h2>
               </div>
+
               <div className="action-buttons">
-  <button
-    className="edit-button"
-    onClick={() => setIsEditing(!isEditing)}
-  >
-    {isEditing ? "Close Editor" : "Edit Brief"}
-  </button>
+                <button
+                  className="edit-button"
+                  onClick={() => setIsEditing(!isEditing)}
+                >
+                  {isEditing ? "Close Editor" : "Edit Brief"}
+                </button>
 
-  <button className="copy-button" onClick={copyBrief}>
-    Copy Brief
-  </button>
-</div>
+                <button className="copy-button" onClick={copyBrief}>
+                  Copy Brief
+                </button>
+              </div>
             </div>
-{isEditing && (
-  <div className="editor-card">
-    <h3>Edit your project brief</h3>
-    <p>Make corrections to your analysis before copying it.</p>
 
-    <label>Confirmed requirements</label>
-    <textarea
-      value={result.confirmed.join("\n")}
-      onChange={(e) =>
-        setResult({
-          ...result,
-          confirmed: e.target.value.split("\n").filter(item => item.trim())
-        })
-      }
-    />
+            {isEditing && (
+              <div className="editor-card">
+                <h3>Edit your project brief</h3>
+                <p>Make corrections before copying your brief.</p>
 
-    <label>Unclear requirements</label>
-    <textarea
-      value={result.unclear.join("\n")}
-      onChange={(e) =>
-        setResult({
-          ...result,
-          unclear: e.target.value.split("\n").filter(item => item.trim())
-        })
-      }
-    />
+                <label>Confirmed requirements</label>
+                <textarea
+                  className="editable-result"
+                  value={result.confirmed.join("\n")}
+                  onChange={(e) =>
+                    updateSection("confirmed", e.target.value)
+                  }
+                />
 
-    <label>Missing decisions</label>
-    <textarea
-      value={result.missing.join("\n")}
-      onChange={(e) =>
-        setResult({
-          ...result,
-          missing: e.target.value.split("\n").filter(item => item.trim())
-        })
-      }
-    />
+                <label>Unclear requirements</label>
+                <textarea
+                  className="editable-result"
+                  value={result.unclear.join("\n")}
+                  onChange={(e) =>
+                    updateSection("unclear", e.target.value)
+                  }
+                />
 
-    <label>Client questions</label>
-    <textarea
-      value={result.questions.join("\n")}
-      onChange={(e) =>
-        setResult({
-          ...result,
-          questions: e.target.value.split("\n").filter(item => item.trim())
-        })
-      }
-    />
+                <label>Missing decisions</label>
+                <textarea
+                  className="editable-result"
+                  value={result.missing.join("\n")}
+                  onChange={(e) =>
+                    updateSection("missing", e.target.value)
+                  }
+                />
 
-    <button
-      className="copy-button"
-      onClick={() => setIsEditing(false)}
-    >
-      Save Changes
-    </button>
-  </div>
-)}
+                <label>Deliverables checklist</label>
+                <textarea
+                  className="editable-result"
+                  value={result.checklist.join("\n")}
+                  onChange={(e) =>
+                    updateSection("checklist", e.target.value)
+                  }
+                />
+
+                <label>Client questions</label>
+                <textarea
+                  className="editable-result"
+                  value={result.questions.join("\n")}
+                  onChange={(e) =>
+                    updateSection("questions", e.target.value)
+                  }
+                />
+
+                <button
+                  className="copy-button"
+                  onClick={() => setIsEditing(false)}
+                >
+                  Save Changes
+                </button>
+              </div>
+            )}
+
             <div className="original-card">
               <h3>Original request</h3>
               <p>"{result.original}"</p>
             </div>
 
             <div className="result-grid">
-              <ResultCard title="Confirmed" items={result.confirmed} />
-              <ResultCard title="Unclear" items={result.unclear} />
-              <ResultCard title="Missing" items={result.missing} />
+              <ResultCard
+                title="Confirmed"
+                items={result.confirmed}
+              />
+
+              <ResultCard
+                title="Unclear"
+                items={result.unclear}
+              />
+
+              <ResultCard
+                title="Missing"
+                items={result.missing}
+              />
             </div>
 
             <div className="bottom-grid">
               <div className="output-card">
                 <h3>Deliverables checklist</h3>
+
                 {result.checklist.length > 0 ? (
                   result.checklist.map((item, index) => (
                     <label className="check-item" key={index}>
@@ -253,29 +237,37 @@ ${result.questions.join("\n")}
                     </label>
                   ))
                 ) : (
-                  <p>No confirmed deliverables yet.</p>
+                  <p>No suggested deliverables identified yet.</p>
                 )}
               </div>
 
               <div className="output-card">
                 <h3>Questions for your client</h3>
-                {result.questions.map((question, index) => (
-                  <p className="question" key={index}>
-                    {index + 1}. {question}
-                  </p>
-                ))}
+
+                {result.questions.length > 0 ? (
+                  result.questions.map((question, index) => (
+                    <p className="question" key={index}>
+                      {index + 1}. {question}
+                    </p>
+                  ))
+                ) : (
+                  <p>No additional questions identified.</p>
+                )}
               </div>
             </div>
 
             <p className="notice">
               Review all generated information before sharing it with your client.
-              This initial version uses rule-based analysis.
+              Suggested deliverables are not confirmed requirements.
+              This version uses rule-based analysis.
             </p>
           </section>
         )}
       </main>
 
-      <footer>BriefReady © 2026 | Built to make projects clearer.</footer>
+      <footer>
+        BriefReady © 2026 | Built to make projects clearer.
+      </footer>
     </div>
   );
 }
@@ -283,10 +275,15 @@ ${result.questions.join("\n")}
 function ResultCard({ title, items }) {
   return (
     <div className="result-card">
-      <h3>{title} <span>{items.length}</span></h3>
+      <h3>
+        {title} <span>{items.length}</span>
+      </h3>
+
       {items.length > 0 ? (
         <ul>
-          {items.map((item, index) => <li key={index}>{item}</li>)}
+          {items.map((item, index) => (
+            <li key={index}>{item}</li>
+          ))}
         </ul>
       ) : (
         <p className="empty">No items identified.</p>
